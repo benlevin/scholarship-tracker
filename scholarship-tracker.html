@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claudia's Scholarship Tracker</title>
+<style>
+  :root {
+    --bg:#f8f7f4;--card:#fff;--accent:#6b4c9a;--accent-light:#ede7f6;
+    --urgent:#d84315;--urgent-bg:#fbe9e7;--green:#2e7d32;--green-bg:#e8f5e9;
+    --gold-bg:#fff8e1;--text:#263238;--text-muted:#607d8b;--border:#e0e0e0;
+    --shadow:0 2px 8px rgba(0,0,0,0.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;padding:24px;max-width:960px;margin:0 auto}
+  #setupBanner{background:#fff3e0;border:2px solid #fb8c00;border-radius:12px;padding:20px 24px;margin-bottom:24px;display:none}
+  #setupBanner h2{color:#e65100;font-size:1rem;margin-bottom:8px}
+  #setupBanner p{font-size:.88rem;color:#555;margin-bottom:12px}
+  #setupBanner input{width:100%;padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.88rem;margin-bottom:8px}
+  #setupBanner button{padding:9px 20px;background:#fb8c00;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer}
+  #saveStatus{position:fixed;top:16px;right:16px;z-index:999;padding:8px 18px;border-radius:24px;font-size:.82rem;font-weight:600;transition:all .3s;display:none;box-shadow:0 2px 12px rgba(0,0,0,.15)}
+  #saveStatus.saving{display:block;background:#fff9c4;color:#5d4037}
+  #saveStatus.saved{display:block;background:var(--green-bg);color:var(--green)}
+  #saveStatus.error{display:block;background:var(--urgent-bg);color:var(--urgent)}
+  header{text-align:center;margin-bottom:32px;padding:32px 24px;background:linear-gradient(135deg,var(--accent),#4a148c);color:#fff;border-radius:16px;box-shadow:var(--shadow)}
+  header h1{font-size:1.8rem;margin-bottom:8px}
+  header p{opacity:.9;font-size:.95rem}
+  .progress-bar-container{background:rgba(255,255,255,.2);border-radius:12px;height:20px;margin-top:16px;overflow:hidden}
+  .progress-bar-fill{background:linear-gradient(90deg,#fff176,#66bb6a);height:100%;border-radius:12px;transition:width .5s ease}
+  .progress-label{margin-top:8px;font-size:.85rem;opacity:.9}
+  .summary-row{display:flex;justify-content:space-around;text-align:center;margin-top:12px;gap:12px;flex-wrap:wrap}
+  .summary-item{flex:1;min-width:80px}
+  .summary-num{font-size:1.5rem;font-weight:800;color:#fff}
+  .summary-label{font-size:.75rem;opacity:.85}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;justify-content:center}
+  .filter-btn{padding:8px 16px;border:2px solid var(--border);border-radius:24px;background:var(--card);cursor:pointer;font-size:.85rem;font-weight:500;transition:all .2s;color:var(--text-muted)}
+  .filter-btn:hover,.filter-btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+  .tier-label{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);margin:24px 0 12px;padding-left:4px}
+  .card{background:var(--card);border-radius:12px;padding:20px;margin-bottom:12px;box-shadow:var(--shadow);border-left:5px solid var(--accent);transition:all .3s ease}
+  .card.completed{opacity:.55;border-left-color:var(--green)}
+  .card.completed .card-title{text-decoration:line-through}
+  .card.urgent{border-left-color:var(--urgent)}
+  .card-top{display:flex;align-items:flex-start;gap:12px}
+  .checkbox{width:24px;height:24px;min-width:24px;border-radius:6px;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:2px;transition:all .2s;font-size:14px;color:transparent}
+  .checkbox:hover{border-color:var(--accent)}
+  .checkbox.checked{background:var(--green);border-color:var(--green);color:#fff}
+  .card-content{flex:1}
+  .card-title{font-size:1.05rem;font-weight:700;margin-bottom:4px}
+  .card-org{font-size:.85rem;color:var(--text-muted);margin-bottom:10px}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:12px;font-size:.75rem;font-weight:600}
+  .badge-amount{background:var(--gold-bg);color:#e65100}
+  .badge-deadline{background:var(--urgent-bg);color:var(--urgent)}
+  .badge-deadline.safe{background:var(--green-bg);color:var(--green)}
+  .badge-fit{background:var(--accent-light);color:var(--accent)}
+  .badge-easy{background:#e3f2fd;color:#1565c0}
+  .badge-school{background:#fce4ec;color:#c62828}
+  .card-desc{font-size:.88rem;color:var(--text-muted);margin-bottom:12px}
+  .card-eligibility{font-size:.82rem;color:var(--text-muted);margin-bottom:10px}
+  .card-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;font-size:.82rem;font-weight:600;text-decoration:none;transition:all .2s;border:none;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#5e35b1}
+  .btn-outline{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+  .btn-outline:hover{background:var(--accent-light)}
+  .notes-toggle{font-size:.82rem;color:var(--accent);cursor:pointer;background:none;border:none;font-weight:600;padding:8px 0}
+  .notes-area{display:none;margin-top:10px}
+  .notes-area.open{display:block}
+  .notes-area textarea{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:10px;font-family:inherit;font-size:.85rem;resize:vertical;min-height:60px}
+  .status-select{padding:6px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:.82rem;font-family:inherit;background:#fff;cursor:pointer}
+  @media(max-width:600px){body{padding:12px}header{padding:20px 16px}header h1{font-size:1.4rem}.card{padding:16px}}
+</style>
+</head>
+<body>
+
+<div id="setupBanner">
+  <h2>⚙️ One-time setup needed</h2>
+  <p>Enter your GitHub Gist ID and Personal Access Token to enable shared sync across all devices. These stay only in your browser — they're never sent anywhere except GitHub's API.</p>
+  <input type="text"     id="inputGistId" placeholder="Gist ID  (e.g. a1b2c3d4e5f6a1b2c3d4)">
+  <input type="password" id="inputToken"  placeholder="GitHub Personal Access Token (gist scope only)">
+  <button onclick="saveCredentials()">Save &amp; Connect</button>
+</div>
+
+<div id="saveStatus"></div>
+
+<header>
+  <h1>Claudia's Scholarship Tracker</h1>
+  <p>Art &amp; Design / Fashion &nbsp;·&nbsp; SAIC · Kutztown · Ithaca · Arcadia</p>
+  <div class="progress-bar-container">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">Loading…</div>
+  <div class="summary-row">
+    <div class="summary-item"><div class="summary-num" id="totalCount">—</div><div class="summary-label">Total</div></div>
+    <div class="summary-item"><div class="summary-num" id="appliedCount">—</div><div class="summary-label">Applied</div></div>
+    <div class="summary-item"><div class="summary-num" id="potentialValue">—</div><div class="summary-label">Potential Value</div></div>
+  </div>
+</header>
+
+<div class="filters">
+  <button class="filter-btn active" data-filter="all">All</button>
+  <button class="filter-btn" data-filter="urgent">Urgent Deadlines</button>
+  <button class="filter-btn" data-filter="high-value">High Value ($5K+)</button>
+  <button class="filter-btn" data-filter="fashion">Fashion</button>
+  <button class="filter-btn" data-filter="art">Visual Arts</button>
+  <button class="filter-btn" data-filter="school">School-Specific</button>
+  <button class="filter-btn" data-filter="adopted">Adoptee</button>
+  <button class="filter-btn" data-filter="easy">Easy Apply</button>
+  <button class="filter-btn" data-filter="pending">Not Yet Started</button>
+</div>
+
+<div id="scholarshipList"></div>
+
+<script>
+const SCHOLARSHIPS=[{id:1,rank:1,tier:"Tier 1 — Highest Value & Best Fit",name:"Virgil Abloh 'Post-Modern' Scholarship",org:"Fashion Scholarship Fund",amount:"$10,000",amountNum:10000,deadline:"Mid-October 2026 (case study submission)",deadlineUrgent:false,desc:"60 scholarships of $10,000 each for Black/African American undergraduates in fashion. Includes paid summer internship, 10-week workforce prep, and industry mentoring. Requires the FSF Case Study Competition.",tags:["fashion","high-value","art"],applyUrl:"https://www.fashionscholarshipfund.org/virgil-abloh",infoUrl:"https://www.fashionscholarshipfund.org/postmodern-faqs",eligibility:"Black/African American, full-time sophomore/junior/senior at 4-year U.S. college"},{id:2,rank:2,tier:"Tier 1 — Highest Value & Best Fit",name:"FSF Case Study Scholarship",org:"Fashion Scholarship Fund",amount:"$10,000 – $25,000",amountNum:25000,deadline:"2026 cycle — check website ASAP",deadlineUrgent:true,desc:"Over 160 scholarships for fashion-related fields across Design & Product Dev, Merchandising, Marketing, and Business Strategy. The largest fashion-specific scholarship program in the U.S.",tags:["fashion","high-value","art"],applyUrl:"https://www.fashionscholarshipfund.org/fsf-case-study-scholarship",infoUrl:"https://www.fashionscholarshipfund.org/for-students",eligibility:"Full-time sophomore, junior, or senior at a 4-year U.S. college/university"},{id:3,rank:3,tier:"Tier 1 — Highest Value & Best Fit",name:"Gucci Changemakers Scholarship",org:"Gucci / Gucci Changemakers North America",amount:"Up to $20,000",amountNum:20000,deadline:"Feb 20, 2026 — verify if still open",deadlineUrgent:true,desc:"Up to 10 scholarships for students in fashion, design, art, business, and merchandising with a social impact focus. Past recipients are eligible for a $25K Creative Fellows project grant.",tags:["fashion","high-value","art"],applyUrl:"https://app.getacceptd.com/guccichangemakers",infoUrl:"https://www.scholarships.com/scholarships/gucci-changemakers-scholarship",eligibility:"U.S. student with 2+ semesters remaining, studying fashion/design/art/business"},{id:4,rank:4,tier:"Tier 1 — Highest Value & Best Fit",name:"Hillel International Scholarships",org:"Hillel International",amount:"$3,000 – $18,000",amountNum:18000,deadline:"March 16, 2026",deadlineUrgent:true,desc:"Multiple tracks for Jewish students, $3K–$18K/year. Includes the ACE Jewish Arts Grant for students producing creative works. Portal connects to 650+ additional scholarships.",tags:["urgent","high-value","art"],applyUrl:"https://hillel.tfaforms.net/325",infoUrl:"https://www.hillel.org/jewish-scholarships-portal/",eligibility:"Jewish student at U.S./Canadian 4-year college; GPA 2.5+"},{id:5,rank:5,tier:"Tier 1 — Highest Value & Best Fit",name:"Bridging the Dream Scholarship",org:"Sallie Mae Fund / Thurgood Marshall College Fund",amount:"Up to $10,000",amountNum:10000,deadline:"Next cycle TBD (2025 cycle closed April 25)",deadlineUrgent:false,desc:"40 students receive up to $10,000 each. $1M+ awarded annually. Must be Pell Grant-eligible, minority or underserved community.",tags:["high-value"],applyUrl:"https://www.tmcf.org/students-alumni/scholarships/open-scholarships/",infoUrl:"https://www.salliemae.com/about/scholarship-opportunities/",eligibility:"Pell Grant-eligible, U.S. citizen/permanent resident, minority or underserved community"},{id:6,rank:6,tier:"Tier 2 — Strong Fit & Solid Value",name:"CBC Spouses Visual Arts Scholarship",org:"Congressional Black Caucus Foundation",amount:"$5,000",amountNum:5000,deadline:"March 27, 2026",deadlineUrgent:true,desc:"For African American/Black students in visual arts: fashion, graphic design, illustration, interior design, painting, photography, and more. Requires leadership and community involvement.",tags:["art","high-value","urgent"],applyUrl:"https://cbcfinc.academicworks.com/opportunities/1278",infoUrl:"https://www.cbcfinc.org/programs/scholarships/",eligibility:"African American/Black student pursuing visual arts degree"},{id:7,rank:7,tier:"Tier 2 — Strong Fit & Solid Value",name:"NAACP x Society Awards Scholarship",org:"NAACP & Society Awards",amount:"$1,000 – $5,000 (3 awards)",amountNum:5000,deadline:"Spring 2026 — check NAACP site",deadlineUrgent:false,desc:"Three awards ($5K, $2K, $1K) for visual/performing arts students: fashion, photography, graphic design, film, dance. Must be NAACP member, GPA 3.0+.",tags:["art","high-value","fashion"],applyUrl:"https://naacpinspire.smapply.io/prog/society_awards_scholarship/",infoUrl:"https://naacp.org/find-resources/scholarships-awards-internships/scholarships/naacp-x-society-awards-scholarship",eligibility:"NAACP member, full-time student or HS senior, GPA 3.0+, U.S. citizen"},{id:8,rank:8,tier:"Tier 2 — Strong Fit & Solid Value",name:"AIGA Worldstudio D×D Scholarship",org:"AIGA / Diversify by Design",amount:"$2,500 – $5,000",amountNum:5000,deadline:"2026 cycle open — check for deadline",deadlineUrgent:false,desc:"13 scholarships for underrepresented students in Communication Design, Illustration, and Photography. Focus on social change and cultural awareness through visual communication. GPA 3.0+.",tags:["art","high-value"],applyUrl:"https://www.aiga.org/competitions-initiatives/aiga-worldstudio-dd-scholarships",infoUrl:"https://www.dxd.design/initiatives/scholarship",eligibility:"Undergrad/grad in graphic design, illustration, or photography; GPA 3.0+"},{id:9,rank:9,tier:"Tier 2 — Strong Fit & Solid Value",name:"UNCF / Sallie Mae American Dream Scholarship",org:"United Negro College Fund & Sallie Mae",amount:"Up to $5,000",amountNum:5000,deadline:"Check UNCF website for current cycle",deadlineUrgent:false,desc:"For African American college students who are Pell Grant recipients. UNCF portal has many additional scholarships worth browsing.",tags:["high-value"],applyUrl:"https://scholarships.uncf.org/",infoUrl:"https://www.sallie.com/scholarships/types/african-american",eligibility:"African American college student, Pell Grant recipient"},{id:10,rank:10,tier:"Tier 2 — Strong Fit & Solid Value",name:"FSF Community College Scholarship",org:"Fashion Scholarship Fund",amount:"$5,000",amountNum:5000,deadline:"Check website for 2026 cycle",deadlineUrgent:false,desc:"For community college students in fashion-related fields: design, marketing, merchandising, business. Only relevant if starting at community college.",tags:["fashion","high-value"],applyUrl:"https://www.fashionscholarshipfund.org/community-college-scholarship-program",infoUrl:"https://www.fashionscholarshipfund.org/for-students",eligibility:"Community college student in fashion-related field"},{id:11,rank:11,tier:"Tier 2 — Strong Fit & Solid Value",name:"YoungArts National Competition (2027 cycle)",org:"National YoungArts Foundation",amount:"$250 – $10,000",amountNum:10000,deadline:"2027 application opens Summer 2026",deadlineUrgent:false,desc:"Annual competition for artists ages 15–18 in visual arts and design. Multiple award levels up to $10K. Only applies if Claudia is still in grades 10–12.",tags:["art","high-value"],applyUrl:"https://youngarts.org/apply/",infoUrl:"https://youngarts.org/discipline/visual-arts/",eligibility:"Ages 15–18, grades 10–12, U.S. citizen or permanent resident"},{id:12,rank:12,tier:"Tier 2 — Strong Fit & Solid Value",name:"Writers of Passage Scholarship",org:"Sallie Mae",amount:"$5,000 + $20K to winner's HBCU",amountNum:5000,deadline:"Check Sallie Mae for current cycle",deadlineUrgent:false,desc:"Essay-based scholarship for HBCU students. Winning essay earns $5K personal award and $20K grant to the school. Only relevant if attending an HBCU.",tags:["high-value"],applyUrl:"https://www.sallie.com/scholarships/types/african-american",infoUrl:"https://www.sallie.com/scholarships/types/african-american",eligibility:"Student at an HBCU"},{id:13,rank:13,tier:"Tier 3 — Adoptee-Specific Scholarships",name:"Holt Adoptee Scholarship + Hope Scholarship",org:"Holt International",amount:"$700 + $1,000 Hope Scholarship",amountNum:1700,deadline:"April 30, 2026",deadlineUrgent:false,desc:"Creative submissions welcome: digital art, essay, zine, film, poetry, or any form. The Hope Scholarship ($1K extra) is for adoptees pursuing careers in underfunded fields — art qualifies!",tags:["art","adopted"],applyUrl:"https://www.holtinternational.org/post-adoption/adoptee-scholarship/",infoUrl:"https://www.holtinternational.org/post-adoption/adoptee-scholarship/",eligibility:"Adoptee enrolled or planning to enroll in higher education"},{id:14,rank:14,tier:"Tier 3 — Adoptee-Specific Scholarships",name:"Don Hazel Scholarship Fund",org:"Don Hazel Scholarship Fund",amount:"$1,000 annually",amountNum:1000,deadline:"Check website for 2026 cycle",deadlineUrgent:false,desc:"Annual $1,000 for adopted or foster children graduating high school and enrolling full-time at any U.S. college.",tags:["adopted"],applyUrl:"https://www.scholarships.com/financial-aid/college-scholarships/scholarship-directory/special-attributes/adopted-foster-child-orphan",infoUrl:"https://www.americanadoptions.com/adoption/college-scholarships-for-adoptees",eligibility:"Adopted or foster child, HS graduate, enrolling full-time in U.S. college"},{id:15,rank:15,tier:"Tier 3 — Adoptee-Specific Scholarships",name:"Ramage Law Group Adopted Child Scholarship",org:"Ramage Law Group",amount:"$1,000/semester ($2,000/year)",amountNum:2000,deadline:"Check website for current cycle",deadlineUrgent:false,desc:"Renewable $1,000/semester for adopted students. Can cover tuition, room & board, or books. Simple application.",tags:["adopted"],applyUrl:"https://www.ramagefamilylawfirm.com/scholarship",infoUrl:"https://www.ramagefamilylawfirm.com/scholarship",eligibility:"Adopted student pursuing college education"},{id:16,rank:16,tier:"Tier 3 — Adoptee-Specific Scholarships",name:"Adoption STAR Academic Scholarship",org:"Adoption STAR",amount:"$500 – $1,000",amountNum:1000,deadline:"Check website — recipients announced June",deadlineUrgent:false,desc:"For adopted/foster care college-bound HS seniors. Considers academic growth, good character, and evidence of overcoming adversity.",tags:["adopted"],applyUrl:"https://www.adoptionstar.com/resources/scholarship/",infoUrl:"https://www.adoptionstar.com/resources/scholarship/",eligibility:"HS senior, adopted or foster care, plans to attend 4-year college"},{id:17,rank:17,tier:"Tier 4 — Quick Apply & Rolling",name:"$2,000 No Essay Scholarship",org:"Sallie Mae",amount:"$2,000/month drawing",amountNum:2000,deadline:"Rolling monthly through 12/31/2026",deadlineUrgent:false,desc:"Monthly sweepstakes, no essay, 2 minutes to apply. One winner per month — apply every month to maximize chances.",tags:["easy"],applyUrl:"https://www.sallie.com/scholarships/no-essay",infoUrl:"https://www.sallie.com/scholarships/no-essay",eligibility:"U.S. resident, age 16+, HS junior/senior or college student"},{id:18,rank:18,tier:"Tier 4 — Quick Apply & Rolling",name:"Completing the Dream Scholarship",org:"Sallie Mae Fund",amount:"Up to $2,500",amountNum:2500,deadline:"Check for 2026-27 cycle",deadlineUrgent:false,desc:"170 scholarships totaling $425K for students on track to complete their degree at a 2- or 4-year college.",tags:[],applyUrl:"https://www.salliemae.com/about/scholarship-opportunities/",infoUrl:"https://www.salliemae.com/about/scholarship-opportunities/",eligibility:"Student on track to complete program at accredited institution"},{id:19,rank:19,tier:"Tier 5 — School-Specific Aid",name:"SAIC Merit Scholarships",org:"School of the Art Institute of Chicago",amount:"Varies — $56M+ awarded annually",amountNum:20000,deadline:"Automatic with admission application",deadlineUrgent:false,desc:"Merit scholarships based on portfolio, artist's statement, academics, and recommendations. No separate application — awarded at admission. Over $56M awarded in 2024-25. File FAFSA for need-based aid on top.",tags:["art","school","high-value"],applyUrl:"https://www.saic.edu/cost-financial-aid/scholarships-grants/saic-scholarships-grants",infoUrl:"https://www.saic.edu/cost-financial-aid",eligibility:"Admitted SAIC students; strong portfolio + FAFSA for maximum aid"},{id:20,rank:20,tier:"Tier 5 — School-Specific Aid",name:"Ithaca College Merit & Talent Scholarships",org:"Ithaca College",amount:"Avg $29,280 non-need merit",amountNum:29280,deadline:"With admission application",deadlineUrgent:false,desc:"Average $29,280 in non-need merit aid for first-year students, plus talent awards for art/design. File FAFSA for need-based grants on top.",tags:["art","school","high-value"],applyUrl:"https://www.ithaca.edu/tuition-financial-aid/undergraduate-financial-aid/types-financial-aid/scholarships/ithaca-scholarships-new-students",infoUrl:"https://www.ithaca.edu/tuition-financial-aid",eligibility:"Admitted Ithaca College students"},{id:21,rank:21,tier:"Tier 5 — School-Specific Aid",name:"Arcadia University Fine Arts & Merit Scholarships",org:"Arcadia University",amount:"$1,000 – $30,500/year",amountNum:30500,deadline:"With admission — submit portfolio",deadlineUrgent:false,desc:"Fine Arts portfolio awards: $1K–$4K/year. Plus Distinguished Presidential Scholarships up to $30,500/year on academic merit. Stack both for maximum aid.",tags:["art","school","high-value"],applyUrl:"https://www.arcadia.edu/arcadia-university-admissions/financial-aid/aid-for-undergraduates/",infoUrl:"https://www.arcadia.edu/arcadia-university-admissions/",eligibility:"Admitted Arcadia students; submit art portfolio for Fine Arts awards"},{id:22,rank:22,tier:"Tier 5 — School-Specific Aid",name:"Kutztown University VPA Scholarships",org:"Kutztown University",amount:"Varies (portfolio-based)",amountNum:5000,deadline:"Scholarship profile: Nov 1 – Mar 22, 2026",deadlineUrgent:true,desc:"Portfolio-based awards for Visual & Performing Arts students via SlideRoom. Complete scholarship profile by March 22. 80%+ of KU students receive aid. File FAFSA by May 1 for PA State Grant.",tags:["art","school","urgent"],applyUrl:"https://www.kutztown.edu/academics/colleges-and-departments/visual-and-performing-arts/prospective-students.html",infoUrl:"https://www.kutztown.edu/affordability/guide-to-financial-aid/scholarships.html",eligibility:"Admitted KU students in Visual & Performing Arts"},{id:23,rank:23,tier:"Tier 6 — Resource Hubs (Check Monthly)",name:"IncuArts POC Artist Funding Hub",org:"IncuArts Gallery",amount:"Varies ($500 – $10,000+ across listings)",amountNum:5000,deadline:"Varies — bookmark and check monthly",deadlineUrgent:false,desc:"Curated directory of grants for POC artists — Black Artist Fund, Asian Cultural Council, Illuminations Grant ($10K for Black trans women visual artists), and more. New opportunities added regularly.",tags:["art"],applyUrl:"https://www.incuarts.com/funding-for-poc-artists",infoUrl:"https://www.incuarts.com/general-artist-funding",eligibility:"POC artist — varies by individual program"},{id:24,rank:24,tier:"Tier 6 — Resource Hubs (Check Monthly)",name:"Bold.org Art Scholarships Hub",org:"Bold.org",amount:"Varies ($500 – $10,000+)",amountNum:5000,deadline:"Rolling — 120+ with March 2026 deadlines",deadlineUrgent:false,desc:"Over 120 active art scholarships. Create a free profile and browse by major. New scholarships added regularly; many are quick-apply with short essays.",tags:["art","easy"],applyUrl:"https://bold.org/scholarships/by-major/art-scholarships/",infoUrl:"https://bold.org/scholarships/by-major/fashion-scholarships/",eligibility:"Varies — create a free Bold.org profile to browse and apply"},{id:25,rank:25,tier:"Tier 6 — Resource Hubs (Check Monthly)",name:"Scholarships360 Art & Fashion Hub",org:"Scholarships360",amount:"Varies — 195+ art scholarships listed",amountNum:5000,deadline:"Rolling — new listings constantly",deadlineUrgent:false,desc:"195+ art scholarships with dedicated pages for fashion and adoptee scholarships. Good for finding fresh opportunities every few weeks.",tags:["art","fashion"],applyUrl:"https://scholarships360.org/scholarships/top-art-scholarships/",infoUrl:"https://scholarships360.org/scholarships/fashion-scholarships/",eligibility:"Varies by scholarship"}];
+
+// ── CREDENTIALS (stored per-device in localStorage) ──
+const CRED_KEY='scholarship-gist-creds-v1';
+function getCreds(){try{return JSON.parse(localStorage.getItem(CRED_KEY))||{};}catch(e){return{};}}
+function setCreds(g,t){localStorage.setItem(CRED_KEY,JSON.stringify({gistId:g,token:t}));}
+function saveCredentials(){
+  const g=document.getElementById('inputGistId').value.trim();
+  const t=document.getElementById('inputToken').value.trim();
+  if(!g||!t){alert('Please enter both the Gist ID and token.');return;}
+  setCreds(g,t);
+  document.getElementById('setupBanner').style.display='none';
+  loadFromGist();
+}
+
+// ── SAVE STATUS ──
+let saveTimer=null;
+function showStatus(type,msg){
+  const el=document.getElementById('saveStatus');
+  el.className=type;el.textContent=msg;
+  if(type==='saved')setTimeout(()=>{el.style.display='none';},3000);
+}
+
+// ── STATE ──
+let state={};
+function getItem(id){return state[id]||{status:'not-started',notes:''};}
+function setItem(id,updates){state[id]={...getItem(id),...updates};scheduleSave();updateProgress();}
+
+// ── GIST SYNC ──
+async function loadFromGist(){
+  const {gistId,token}=getCreds();
+  if(!gistId||!token){
+    document.getElementById('setupBanner').style.display='block';
+    document.getElementById('progressLabel').textContent='Setup required — see banner above';
+    render(currentFilter());return;
+  }
+  try{
+    showStatus('saving','Loading…');
+    const res=await fetch('https://api.github.com/gists/'+gistId,{
+      headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const data=await res.json();
+    const content=data.files['state.json']?.content;
+    state=content?JSON.parse(content):{};
+    showStatus('saved','✓ Synced');
+  }catch(e){
+    console.error(e);state={};
+    showStatus('error','✗ Could not load — check Gist ID & token');
+  }
+  render(currentFilter());
+}
+
+async function saveToGist(){
+  const {gistId,token}=getCreds();
+  if(!gistId||!token)return;
+  showStatus('saving','Saving…');
+  try{
+    const res=await fetch('https://api.github.com/gists/'+gistId,{
+      method:'PATCH',
+      headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},
+      body:JSON.stringify({files:{'state.json':{content:JSON.stringify(state)}}})
+    });
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    showStatus('saved','✓ Saved');
+  }catch(e){showStatus('error','✗ Save failed — check connection');}
+}
+
+function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(saveToGist,800);}
+
+// ── PROGRESS ──
+function currentFilter(){return document.querySelector('.filter-btn.active')?.dataset.filter||'all';}
+function updateProgress(){
+  const total=SCHOLARSHIPS.length;
+  const applied=SCHOLARSHIPS.filter(s=>getItem(s.id).status==='applied').length;
+  const pct=total?Math.round(applied/total*100):0;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('progressLabel').textContent=applied+' of '+total+' applied';
+  document.getElementById('totalCount').textContent=total;
+  document.getElementById('appliedCount').textContent=applied;
+  const rem=SCHOLARSHIPS.filter(s=>getItem(s.id).status!=='applied'&&getItem(s.id).status!=='skipped').reduce((sum,s)=>sum+s.amountNum,0);
+  document.getElementById('potentialValue').textContent='$'+rem.toLocaleString();
+}
+
+// ── RENDER ──
+function render(filter){
+  filter=filter||'all';
+  const container=document.getElementById('scholarshipList');
+  container.innerHTML='';
+  let list=[...SCHOLARSHIPS];
+  if(filter==='urgent')    list=list.filter(s=>s.deadlineUrgent);
+  if(filter==='high-value')list=list.filter(s=>s.amountNum>=5000);
+  if(filter==='fashion')   list=list.filter(s=>s.tags.includes('fashion'));
+  if(filter==='art')       list=list.filter(s=>s.tags.includes('art'));
+  if(filter==='school')    list=list.filter(s=>s.tags.includes('school'));
+  if(filter==='adopted')   list=list.filter(s=>s.tags.includes('adopted'));
+  if(filter==='easy')      list=list.filter(s=>s.tags.includes('easy'));
+  if(filter==='pending')   list=list.filter(s=>getItem(s.id).status==='not-started');
+  let lastTier='';
+  list.forEach(s=>{
+    const it=getItem(s.id);
+    if(s.tier!==lastTier){lastTier=s.tier;const t=document.createElement('div');t.className='tier-label';t.textContent=s.tier;container.appendChild(t);}
+    const card=document.createElement('div');
+    card.className='card'+(it.status==='applied'?' completed':'')+(s.deadlineUrgent?' urgent':'');
+    card.innerHTML=
+      '<div class="card-top">'+
+        '<div class="checkbox '+(it.status==='applied'?'checked':'')+'" onclick="toggleApplied('+s.id+')">'+(it.status==='applied'?'&#10003;':'')+' </div>'+
+        '<div class="card-content">'+
+          '<div class="card-title">#'+s.rank+' — '+s.name+'</div>'+
+          '<div class="card-org">'+s.org+'</div>'+
+          '<div class="badges">'+
+            '<span class="badge badge-amount">'+s.amount+'</span>'+
+            '<span class="badge badge-deadline'+(s.deadlineUrgent?'':' safe')+'">'+s.deadline+'</span>'+
+            (s.tags.includes('fashion')?'<span class="badge badge-fit">Fashion</span>':'')+
+            (s.tags.includes('art')?'<span class="badge badge-fit">Visual Arts</span>':'')+
+            (s.tags.includes('adopted')?'<span class="badge badge-fit">Adoptee</span>':'')+
+            (s.tags.includes('school')?'<span class="badge badge-school">School-Specific</span>':'')+
+            (s.tags.includes('easy')?'<span class="badge badge-easy">Easy Apply</span>':'')+
+          '</div>'+
+          '<div class="card-desc">'+s.desc+'</div>'+
+          '<div class="card-eligibility"><strong>Eligibility:</strong> '+s.eligibility+'</div>'+
+          '<div class="card-actions">'+
+            '<a href="'+s.applyUrl+'" target="_blank" rel="noopener" class="btn btn-primary">Apply →</a>'+
+            '<a href="'+s.infoUrl+'" target="_blank" rel="noopener" class="btn btn-outline">More Info</a>'+
+            '<select class="status-select" onchange="updateStatus('+s.id+',this.value)">'+
+              '<option value="not-started"'+(it.status==='not-started'?' selected':'')+'>Not Started</option>'+
+              '<option value="in-progress"'+(it.status==='in-progress'?' selected':'')+'>In Progress</option>'+
+              '<option value="applied"'+(it.status==='applied'?' selected':'')+'>Applied!</option>'+
+              '<option value="skipped"'+(it.status==='skipped'?' selected':'')+'>Skipped</option>'+
+            '</select>'+
+          '</div>'+
+          '<button class="notes-toggle" onclick="toggleNotes('+s.id+')">+ Notes</button>'+
+          '<div class="notes-area" id="notes-'+s.id+'">'+
+            '<textarea placeholder="Add notes, deadlines, requirements…" oninput="updateNotes('+s.id+',this.value)">'+(it.notes||'')+'</textarea>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    container.appendChild(card);
+  });
+  updateProgress();
+}
+
+function toggleApplied(id){const cur=getItem(id).status;setItem(id,{status:cur==='applied'?'not-started':'applied'});render(currentFilter());}
+function updateStatus(id,status){setItem(id,{status});render(currentFilter());}
+function updateNotes(id,notes){setItem(id,{notes});}
+function toggleNotes(id){document.getElementById('notes-'+id).classList.toggle('open');}
+
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');render(btn.dataset.filter);
+  });
+});
+
+loadFromGist();
+</script>
+</body>
+</html>
